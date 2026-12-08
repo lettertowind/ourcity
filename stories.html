@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>文化点与短片 · 水脉地图</title>
+  <meta name="description" content="水脉地图的文化点与主题短片：每个点位的故事、讲解要点、图片与出处，以及六支短片的计划。">
+  <meta name="theme-color" content="#F1F4F2">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body class="page-stories">
+  <header class="topbar" data-header="stories"></header>
+
+  <main>
+    <section class="hero wrap">
+      <h1>把故事放回它发生的地方</h1>
+      <p class="hero__lead">项目计划整理 20 个文化点。每个点位讲一件和水有关的事：一道堤、一眼泉、一座闸，或者一篇写在雪夜的文章。下面是目前的进度。</p>
+      <div class="slots" id="slots" aria-label="二十个文化点的进度"></div>
+      <ul class="slots__key" id="slots-key"></ul>
+    </section>
+
+    <section class="wrap" id="pois">
+      <div class="filters" id="filters" role="group" aria-label="筛选文化点"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="wrap sec" id="videos">
+      <header class="sec__head">
+        <h2>六支主题短片</h2>
+        <p>短片围绕有代表性的主题分期制作，一支可以对应好几个点位。目前都在策划阶段，标题与主题是暂拟的。</p>
+      </header>
+      <div class="vgrid" id="vgrid"></div>
+    </section>
+
+    <section class="wrap sec" id="method">
+      <header class="sec__head"><h2>我们怎样写这些故事</h2></header>
+      <div class="method">
+        <div><h3>先分清史实与传说</h3><p>每个点位都标出哪些来自史料，哪些是文学文本，哪些是后人流传的说法。白堤是不是白居易修的、十八棵御茶是不是乾隆封的，都照实写。</p></div>
+        <div><h3>出处要能翻到那一页</h3><p>引用落到具体的版本与页码才算核对完成。还没核对的条目标着“版本与页码待核对”，点位的状态也停在“初稿”。</p></div>
+        <div><h3>图片与影像的来路</h3><p>只用原创、公有领域或有明确授权的素材，并在图片下注明作者与授权。现有照片来自 Wikimedia Commons，等团队拍了自己的照片再替换。</p></div>
+        <div><h3>哪些地方不收录</h3><p>宗教场所的内部、私人住宅和军事管理区不列为公开点位。沿途经过这类地方时，只从公共区域看外观。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="文化点详情" hidden>
+    <div class="reader__in">
+      <button type="button" class="reader__close" id="reader-close" aria-label="关闭"></button>
+      <div class="reader__body" id="reader-body"></div>
+    </div>
+  </div>
+
+  <footer class="foot" data-footer></footer>
+
+  <script src="js/config.js"></script>
+  <script src="data/tracks.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/pois.js"></script>
+  <script src="data/media.js"></script>
+  <script src="data/project.js"></script>
+  <script src="data/scenes.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

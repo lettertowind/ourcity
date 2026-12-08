@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>水脉地图 · 一水一城，三记三行</title>
+  <meta name="description" content="水脉地图：用一张地图、三条路线和三场活动，探访杭州的水文化。雪·西湖，茶·龙井，泉·溪·江。">
+  <meta name="theme-color" content="#F1F4F2">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/map.css">
+</head>
+<body class="page-map">
+
+  <div id="map" class="map" aria-label="三条路线的地图"></div>
+
+  <header class="mapbar">
+    <div id="brand"></div>
+    <div class="mapbar__btns">
+      <button class="mapbar__btn" id="btn-search" type="button" aria-label="搜索地点"></button>
+      <button class="mapbar__btn" id="btn-menu" type="button" aria-label="打开导航" aria-expanded="false"></button>
+    </div>
+    <div id="nav"></div>
+  </header>
+
+  <div class="finder" id="finder" role="search">
+    <label class="finder__box">
+      <span id="finder-icon"></span>
+      <input id="finder-input" type="search" placeholder="找地点：断桥、龙井、虎跑…" autocomplete="off" aria-label="搜索地点">
+    </label>
+    <div class="finder__list" id="finder-list" role="listbox"></div>
+  </div>
+
+  <aside class="rail" id="rail" data-snap="peek" aria-label="路线">
+    <button class="rail__grip" id="rail-grip" type="button" aria-label="展开或收起路线内容"></button>
+    <div class="rail__scroll" id="rail-scroll">
+      <div class="rail__intro" id="rail-intro">
+        <h1>一水一城，三记三行</h1>
+        <p>杭州的水有三种样子：静的湖，山里的茶与泉，奔流的溪与江。三条路线，三个季节，从同一个校门出发。</p>
+      </div>
+      <div class="books" id="books" role="tablist" aria-label="三条路线"></div>
+      <div id="rail-content"></div>
+    </div>
+  </aside>
+
+  <aside class="detail" id="detail" aria-label="点位详情">
+    <button class="detail__close" id="detail-close" type="button" aria-label="关闭"></button>
+    <div class="detail__body" id="detail-body"></div>
+  </aside>
+
+  <div class="tools" id="tools">
+    <button type="button" id="tool-in" class="tools__zoom" aria-label="放大">+</button>
+    <button type="button" id="tool-out" class="tools__zoom" aria-label="缩小">−</button>
+    <button type="button" id="tool-fit" aria-label="看全路线" title="看全路线"></button>
+    <button type="button" id="tool-me" aria-label="我的位置" title="我的位置"></button>
+  </div>
+
+  <div class="legend" aria-label="图例">
+    <span><i></i>步行</span><span><i class="bike"></i>骑行</span><span><i class="boat"></i>乘船</span>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/config.js"></script>
+  <script src="data/tracks.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/pois.js"></script>
+  <script src="data/media.js"></script>
+  <script src="data/project.js"></script>
+  <script src="data/scenes.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>

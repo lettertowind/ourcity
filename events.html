@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>活动与成果 · 水脉地图</title>
+  <meta name="description" content="水脉地图的三场路线活动：公告、参加方式、回顾与反馈，以及项目成果的进度。">
+  <meta name="theme-color" content="#F1F4F2">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body class="page-events">
+  <header class="topbar" data-header="events"></header>
+
+  <main>
+    <section class="hero wrap">
+      <h1>三条路线，各走一次</h1>
+      <p class="hero__lead">每条路线办一场活动：现场讲解、拍照记录，走完填一份反馈，回来再整理成图文和短片。日期、站点顺序和里程会随天气、开放情况和踏勘结果调整。</p>
+      <div class="meter" id="meter"></div>
+    </section>
+
+    <section class="wrap" id="events"><div class="events" id="event-list"></div></section>
+
+    <section class="wrap sec" id="feedback">
+      <header class="sec__head"><h2>反馈与回顾</h2><p>每场活动结束后，这里会放上照片、短片，以及参与者说自己学到了什么、希望哪里改进。</p></header>
+      <div class="fb" id="fb"></div>
+    </section>
+
+    <section class="wrap sec" id="outputs">
+      <header class="sec__head"><h2>项目成果</h2><p>项目结束时会交出六类成果。能公开的部分，做好一项就在这里放出一项。</p></header>
+      <ol class="outs" id="outs"></ol>
+    </section>
+  </main>
+
+  <footer class="foot" data-footer></footer>
+
+  <script src="js/config.js"></script>
+  <script src="data/tracks.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/pois.js"></script>
+  <script src="data/media.js"></script>
+  <script src="data/project.js"></script>
+  <script src="data/scenes.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# 系统与编辑器垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# 不随网站发布的内容（见 README「部署」）
+# docs/ 是 9.6MB 的界面截图存档，legacy/ 是旧版页面，downloads/ 是归档用的 GPX
+/docs/
+/legacy/
+/downloads/
+
+# 本地临时文件
+node_modules/
+.cache/

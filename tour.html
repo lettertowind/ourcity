@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>西湖六景 · 三维游览 · 水脉地图</title>
+  <meta name="description" content="西湖六景的第一人称三维游览：曲院风荷、苏堤、三潭印月、湖心亭、平湖秋月、断桥残雪。景与景之间在地图上一笔穿行。">
+  <meta name="theme-color" content="#16130f">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/art/scroll-xihu-s.jpg" as="image">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/tour.css">
+</head>
+<body class="page-tour" data-stage="intro">
+
+  <!-- 景：第一人称三维场景 -->
+  <section class="stage" id="stage" aria-label="三维场景"></section>
+
+  <!-- 行：地图穿行 -->
+  <section class="transit" id="transit" aria-label="在地图上前往下一景" aria-hidden="true">
+    <div class="transit__map" id="tmap"></div>
+    <div class="transit__tint" aria-hidden="true"></div>
+    <canvas class="transit__ink" id="ink"></canvas>
+    <div class="transit__names" id="tnames" aria-hidden="true"></div>
+    <header class="transit__head" id="thead"></header>
+    <div class="transit__seal" id="tseal" aria-hidden="true"></div>
+  </section>
+
+  <div class="mist" id="mist" aria-hidden="true"></div>
+
+  <!-- 场景里的界面 -->
+  <div class="hud" id="hud" hidden>
+    <a class="hud__back" href="index.html#route=snow" id="back" aria-label="回到地图"><span>图</span></a>
+    <div class="hud__title" id="htitle"></div>
+    <nav class="hud__nodes" id="hnodes" aria-label="六景"></nav>
+    <div class="hud__tools">
+      <div class="weather" id="weather" role="group" aria-label="天气"></div>
+      <button type="button" class="tool" id="btn-sound" aria-pressed="true" aria-label="声音"></button>
+      <button type="button" class="tool" id="btn-about" aria-label="关于这次复原"></button>
+    </div>
+    <p class="hud__lead" id="hlead"></p>
+    <div class="hud__special" id="hspecial"></div>
+    <button type="button" class="hud__next" id="hnext"></button>
+    <p class="hud__hint" id="hhint">拖动环顾　点地面前行　键盘 W A S D 行走　滚轮远近</p>
+    <div class="hud__slider" id="hslider" hidden><span>黄昏</span><input type="range" min="0" max="100" value="0" id="moonv" aria-label="天色"><span>月出</span></div>
+    <p class="hud__badge">三维复原 · 非实景</p>
+  </div>
+
+  <div class="caption" id="caption" aria-live="polite"></div>
+  <div class="tip" id="tip" role="status"></div>
+
+  <aside class="story" id="story" aria-label="此处的故事">
+    <button type="button" class="story__close" id="story-close" aria-label="关闭"></button>
+    <div class="story__body" id="story-body"></div>
+  </aside>
+
+  <!-- 开卷 -->
+  <section class="intro" id="intro">
+    <div class="intro__scroll" aria-hidden="true"><div class="intro__strip"></div></div>
+    <div class="intro__in">
+      <h1 class="intro__title"><span>西湖六景</span></h1>
+      <p class="intro__sub">雪 · 西湖　三维游览</p>
+      <p class="intro__lead">六处主景各停一停，站在其中四下看看、走走、点点。景与景之间，在地图上一笔带过。</p>
+      <ol class="intro__nodes" id="inodes"></ol>
+      <div class="intro__go">
+        <button type="button" class="btn-seal" id="btn-start"><span>入画</span></button>
+        <p class="intro__from" id="ifrom"></p>
+      </div>
+      <p class="intro__note" id="inote">三维场景按真实地形、岸线与桥的位置复原，用的是公开的地理数据、照片级天空与下载的三维模型。它是复原，不是实景街景。</p>
+    </div>
+    <p class="intro__credit">卷：清 董邦达《西湖十景图》（局部，台北故宫博物院藏，公有领域）</p>
+  </section>
+
+  <div class="about" id="about" role="dialog" aria-modal="true" aria-label="关于这次复原" hidden>
+    <div class="about__in">
+      <button type="button" class="story__close" id="about-close" aria-label="关闭"></button>
+      <h2>这是复原，不是实景</h2>
+      <p>场景里的地形来自公开的高程数据（AWS Terrain Tiles），岸线、岛、堤、桥与建筑轮廓来自 OpenStreetMap，天空是 Poly Haven 拍摄的真实全景天空，水面实时计算倒影。</p>
+      <p>桥、建筑、三潭石塔、雷峰塔和保俶塔按真实的位置与大致尺度程序生成；树、亭、船、荷与白鹭是从模型库下载的三维模型。它们的样子是示意，不是对这些古迹的测绘复原。</p>
+      <p>真实的样子，请看每处故事里的照片。</p>
+      <h3>素材来源</h3>
+      <ul class="about__credits" id="about-credits"></ul>
+      <h3>操作</h3>
+      <p>拖动环顾；点地面走过去；W A S D 或方向键行走，按住 Shift 走快些；滚轮拉近拉远；空格键前往下一景。</p>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="data/tracks.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/pois.js"></script>
+  <script src="data/media.js"></script>
+  <script src="data/project.js"></script>
+  <script src="data/scenes.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="vendor/Water.js"></script>
+  <script src="vendor/RGBELoader.js"></script>
+  <script src="vendor/BufferGeometryUtils.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/transit.js"></script>
+  <script src="js/tour.js"></script>
+</body>
+</html>
