@@ -341,6 +341,10 @@
 .rt__art figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; font-family: var(--kai); font-size: 12.5px; color: #F3EBDA; background: linear-gradient(rgba(28,26,23,0), rgba(28,26,23,.8)); }
 .rt__art small { display: block; font-size: 11px; opacity: .8; }
 
+/* 靠右边的点位把标签翻到圆点左侧，避免被屏幕边缘切掉；圆点移出屏幕则不显示标签 */
+.mk.is-flip span { left: auto; right: 11px; }
+.mk.is-out span { display: none; }
+
 /* =====================================================================
  * 手机适配（放在古典版覆盖层之后，才压得住上面的字号与间距）
  * ===================================================================== */
@@ -348,10 +352,6 @@
   /* 点位标签小一号；圆点外扩一圈透明命中区，手指好点 */
   .mk span { font-size: 11.5px; padding: 4px 6px; left: 11px; top: -9px; }
   .mk::before { content: ""; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; }
-  /* 靠右边的点位把标签翻到圆点左侧，避免被屏幕边缘切掉 */
-  .mk.is-flip span { left: auto; right: 11px; }
-  /* 圆点已移出屏幕时不再显示半截标签 */
-  .mk.is-out span { display: none; }
 
   /* 总览时的路线名收小，免得压住标注和右下角的按钮 */
   .rl { font-size: 15px; padding: 6px 9px 6px 10px; letter-spacing: .04em; }
