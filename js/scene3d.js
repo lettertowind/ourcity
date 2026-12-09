@@ -1198,7 +1198,9 @@
       if (!drag || drag.id !== e.pointerId) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
       var k = (e.pointerType === 'touch' ? 0.006 : 0.0042) * (self.camera.fov / 60);
-      self.ctrl.yaw = drag.yaw + dx * k; self.ctrl.pitch = Math.max(-1.2, Math.min(1.0, drag.pitch + dy * k));
+      /* 视角跟手：往右拖就把镜头往右转，往上拖就看天（三维游戏的常见手感）。
+         鼠标与触摸共用这一处，所以电脑和手机是同一套方向。 */
+      self.ctrl.yaw = drag.yaw - dx * k; self.ctrl.pitch = Math.max(-1.2, Math.min(1.0, drag.pitch - dy * k));
     });
     el.addEventListener('pointerup', function (e) {
       if (!drag || drag.id !== e.pointerId) return;
