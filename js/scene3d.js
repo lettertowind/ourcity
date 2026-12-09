@@ -55,8 +55,8 @@
   var WEATHER = {
     snow:  { sky: 'snow',  fog: 0.0024, sun: 0.35, sunColor: 0xdfe6ee, hemi: 0.55, env: 0.9, snow: 0.95, falling: 1.0, exposure: 0.95, haze: 0.55, veil: 0.08, water: 0x31403b, sound: ['lake', 'wind'] },
     clear: { sky: 'clear', fog: 0.0006, sun: 2.4, sunColor: 0xfff1dd, hemi: 0.35, env: 0.8, snow: 0.8, falling: 0, exposure: 0.72, haze: 0.18, veil: 0, water: 0x24403a, sound: ['lake', 'birds'] },
-    dusk:  { sky: 'dusk',  fog: 0.0011, sun: 1.1, sunColor: 0xffb98a, hemi: 0.3, env: 0.75, snow: 0.55, falling: 0, exposure: 0.95, haze: 0.3, veil: 0, water: 0x2c3540, sound: ['lake'] },
-    night: { sky: 'night', fog: 0.0014, sun: 0.22, sunColor: 0xbfd2ff, hemi: 0.18, env: 0.7, snow: 0.55, falling: 0, exposure: 1.35, haze: 0.25, veil: 0, water: 0x1a2533, sound: ['night'] },
+    dusk:  { sky: 'dusk',  skyBright: 0.9, fog: 0.0011, sun: 1.1, sunColor: 0xffb98a, hemi: 0.3, env: 0.75, snow: 0.55, falling: 0, exposure: 0.95, haze: 0.3, veil: 0, water: 0x2c3540, sound: ['lake'] },
+    night: { sky: 'night', skyBright: 0.34, fog: 0.0024, sun: 0.1, sunColor: 0x93a9d6, hemi: 0.055, env: 0.18, snow: 0.5, falling: 0, exposure: 0.78, haze: 0.18, veil: 0, water: 0x0e1824, sound: ['night'] },
     white: { sky: 'snow',  fog: 0.011, sun: 0.2, sunColor: 0xc9d3de, hemi: 0.5, env: 0.8, snow: 1.0, falling: 1.6, exposure: 1.05, haze: 1.0, veil: 0.55, water: 0x5b6670, fogColor: [0.66, 0.70, 0.75], sound: ['wind', 'embers'] },
     summer:{ sky: 'clear', fog: 0.0006, sun: 2.6, sunColor: 0xfff4e0, hemi: 0.4, env: 0.85, snow: 0, falling: 0, exposure: 0.7, haze: 0.15, veil: 0, water: 0x2e4a3a, summer: 1, sound: ['summer', 'birds'] }
   };
@@ -269,6 +269,7 @@
       if (o.material) [].concat(o.material).forEach(function (m) { if (!m.userData.shared) m.dispose(); });
     });
     this.anims = []; this.hot = []; this.dikeT = null; this.lanternsOn = false; this.summerOn = false; this.moonV = null;
+    this.skyYawTarget = 0; this.lanternGrp = null; this.lanternGlow = null; this.lanternBody = null; this.lanternLights = null; this.lanternMix = 0; this.lanternOn = false;
     this.terrace = null; this.towers = null; this.zboat = null; this.lotusLive = null; this.lotusDead = null; this.egret = null; U.melt.value = 0; U.summer.value = 0;
     if (this.hotLayer) this.hotLayer.innerHTML = '';
   };
@@ -279,25 +280,28 @@
     var geo = new THREE.SphereGeometry(30000, 48, 24);
     this.skyU = {
       tA: { value: null }, tB: { value: null }, mixT: { value: 0 }, haze: { value: 0.3 }, veil: { value: 0 },
-      fogC: { value: new THREE.Color(0xcccccc) }, bright: { value: 1 }, moonDir: { value: new THREE.Vector3(0.6, 0.15, 0.4).normalize() }, moon: { value: 0 }, moonTex: { value: null }
+      fogC: { value: new THREE.Color(0xcccccc) }, bright: { value: 1 }, moonDir: { value: new THREE.Vector3(0.6, 0.15, 0.4).normalize() }, moon: { value: 0 }, moonTex: { value: null },
+      skyYaw: { value: 0 }
     };
     var mat = new THREE.ShaderMaterial({
       uniforms: this.skyU, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
       fragmentShader: [
         'uniform sampler2D tA; uniform sampler2D tB; uniform float mixT; uniform float haze; uniform float veil; uniform vec3 fogC; uniform float bright;',
-        'uniform vec3 moonDir; uniform float moon; uniform sampler2D moonTex; varying vec3 vDir;',
-        'vec2 eq(vec3 d){ return vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y,-1.0,1.0)) * 0.31830989 + 0.5); }',
+        'uniform vec3 moonDir; uniform float skyYaw; uniform float moon; uniform sampler2D moonTex; varying vec3 vDir;',
+        'vec2 eq(vec3 d){ float cy = cos(skyYaw), sy = sin(skyYaw); vec3 q = vec3(d.x * cy - d.z * sy, d.y, d.x * sy + d.z * cy); return vec2(atan(q.z, q.x) * 0.15915494 + 0.5, asin(clamp(q.y,-1.0,1.0)) * 0.31830989 + 0.5); }',
         'void main(){ vec3 d = normalize(vDir); vec2 uv = eq(d);',
-        ' vec3 a = texture2D(tA, uv).rgb; vec3 b = texture2D(tB, uv).rgb; vec3 c = mix(a, b, mixT) * bright;',
+        ' vec3 a = texture2D(tA, uv).rgb; vec3 b = texture2D(tB, uv).rgb; vec3 c = mix(a, b, mixT);',
+        ' c *= bright;',
         ' float hz = 1.0 - smoothstep(-0.02, 0.32, d.y);',
         ' c = mix(c, fogC, clamp(haze * hz + veil, 0.0, 1.0));',
         ' if (d.y < 0.0) c = fogC;',
         ' float md = dot(d, normalize(moonDir));',
-        ' if (moon > 0.0 && md > 0.9994) { vec3 m1 = normalize(moonDir); vec3 r = normalize(cross(vec3(0.,1.,0.), m1)); vec3 up = cross(m1, r);',
-        '   vec2 q = vec2(dot(d - m1, r), dot(d - m1, up)) / 0.034; float rr = length(q);',
-        '   if (rr < 1.0) { vec3 mt = texture2D(moonTex, vec2(0.5 + q.x * 0.24, 0.5 + q.y * 0.48)).rgb; c = mix(c, mt * 1.6 + vec3(0.18,0.17,0.15), moon * smoothstep(1.0, 0.92, rr)); } }',
-        ' c += vec3(1.0,0.96,0.85) * moon * 0.35 * smoothstep(0.985, 1.0, md);',
+
+        ' if (moon > 0.0 && md > 0.9982) { vec3 m1 = normalize(moonDir); vec3 r = normalize(cross(vec3(0.,1.,0.), m1)); vec3 up = cross(m1, r);',
+        '   vec2 q = vec2(dot(d - m1, r), dot(d - m1, up)) / 0.038; float rr = length(q);',
+        '   if (rr < 1.05) { vec3 mt = texture2D(moonTex, vec2(0.5 + q.x * 0.22, 0.5 + q.y * 0.44)).rgb; c = mix(c, mt * 1.95 + vec3(0.16,0.15,0.13), moon * smoothstep(1.02, 0.94, rr)); } }',
+        ' c += vec3(1.0,0.95,0.83) * moon * (0.3 * smoothstep(0.9986, 1.0, md) + 0.07 * smoothstep(0.972, 1.0, md));',
         ' gl_FragColor = vec4(c, 1.0);',
         ' #include <encodings_fragment>',
         '}'
@@ -433,6 +437,7 @@
     var self = this, list = this.sj.buildings;
     var lm = this.sj.landmarks;
     var walls = [], roofs = [], plinths = [];
+    this._lanternSpots = [];
     list.forEach(function (bd) {
       var pts = bd.pts; if (pts.length < 3) return;
       var cx = 0, cz = 0; pts.forEach(function (p) { cx += p[0]; cz += p[1]; }); cx /= pts.length; cz /= pts.length;
@@ -442,6 +447,36 @@
       var y0 = Infinity; pts.forEach(function (p) { y0 = Math.min(y0, self.groundAt(p[0], p[1], true)); }); y0 = Math.max(y0, 0.4) - 0.3;
       var H = bd.levels ? bd.levels * 3.3 : area > 2500 ? 11 : area > 800 ? 8 : area > 200 ? 6 : 4.6;
       if (bd.historic) H = Math.min(H, 7.5);
+      // 月夜挂灯：挑一面向着游人起点、又够宽的墙，檐下左右各挂一只
+      // （位置先记下，整片建筑合并完再统一生成，省 draw call）
+      if (area > 90 && pts.length > 3) {
+        var sp = self.sj.start || [0, 0];
+        var tcx = sp[0] - cx, tcz = sp[1] - cz, tl = Math.hypot(tcx, tcz) || 1;
+        tcx /= tl; tcz /= tl;
+        var best = null;
+        for (var ei = 0; ei < pts.length; ei++) {
+          var pa = pts[ei], pb = pts[(ei + 1) % pts.length], el = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+          if (el < 4) continue;
+          var nx = (pb[1] - pa[1]) / el, nz = -(pb[0] - pa[0]) / el;
+          var hmx = (pa[0] + pb[0]) / 2, hmz = (pa[1] + pb[1]) / 2;
+          if ((hmx - cx) * nx + (hmz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+          var sc2 = (nx * tcx + nz * tcz) * Math.min(el, 26);
+          if (!best || sc2 > best.sc) best = { sc: sc2, a: pa, b: pb, nx: nx, nz: nz };
+        }
+        if (best && best.sc > 4) {
+          var ly = y0 + Math.min(3.2, H * 0.66);
+          // 沿这面墙每隔三米挂一只，成排才像真的（单点远看只剩一个像素）
+          var blen = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]);
+          var n = Math.max(2, Math.min(8, Math.round(blen / 3.2)));
+          for (var k = 0; k < n; k++) {
+            var t2 = 0.14 + (0.72 * k) / (n - 1);
+            self._lanternSpots.push([
+              best.a[0] + (best.b[0] - best.a[0]) * t2 + best.nx * 0.5, ly,
+              best.a[1] + (best.b[1] - best.a[1]) * t2 + best.nz * 0.5
+            ]);
+          }
+        }
+      }
       walls.push(extrudeWalls(pts, y0 + 0.6, y0 + H, y0 + 0.6));
       plinths.push(extrudeWalls(pts, y0, y0 + 0.6, y0));
       roofs.push(hipRoof(pts, y0 + H));
@@ -467,6 +502,85 @@
         var g = BGU.mergeBufferGeometries(p[0], false); if (!g) return;
         var m = new THREE.Mesh(g, p[1]); m.castShadow = true; m.receiveShadow = true; self.root.add(m);
       });
+      self._buildLanterns();
+    });
+  };
+
+  /* 灯笼：一个实例化的小红球 + 一层加色光晕，只在月夜亮起 */
+  var glowTex = null, spriteTex = null;
+  /* 一盏红灯笼：朱红椭圆、竹骨、上下金盖、下垂流苏。
+     点精灵永远是正方形，所以把灯笼画在方形画布正中，免得被拉扁 */
+  function lanternSpriteTexture() {
+    if (spriteTex) return spriteTex;
+    var S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    var g = c.getContext('2d'), cx = S / 2, cy = S / 2, rx = 40, ry = 47;
+    var grd = g.createRadialGradient(cx - 8, cy - 10, 4, cx, cy, ry + 6);
+    grd.addColorStop(0, '#ffcf8e'); grd.addColorStop(0.24, '#ff8a3a');
+    grd.addColorStop(0.58, '#e63a17'); grd.addColorStop(0.86, '#961a0c');
+    grd.addColorStop(1, '#5e0b05');
+    g.fillStyle = grd;
+    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    // 竹骨：几条竖向弧线
+    g.strokeStyle = 'rgba(90,14,6,.38)'; g.lineWidth = 1.8;
+    [-22, -11, 0, 11, 22].forEach(function (dx) {
+      g.beginPath();
+      g.moveTo(cx + dx * 0.42, cy - ry + 4);
+      g.quadraticCurveTo(cx + dx, cy, cx + dx * 0.42, cy + ry - 4);
+      g.stroke();
+    });
+    // 上下金盖
+    g.fillStyle = '#d9b667'; g.fillRect(cx - 17, cy - ry - 7, 34, 8); g.fillRect(cx - 17, cy + ry - 1, 34, 8);
+    // 流苏
+    g.fillStyle = '#c9a253'; g.fillRect(cx - 2, cy + ry + 6, 4, 10);
+    spriteTex = new THREE.CanvasTexture(c);
+    return spriteTex;
+  }
+  function lanternGlowTexture() {
+    if (glowTex) return glowTex;
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,214,158,1)');
+    g.addColorStop(0.28, 'rgba(255,158,86,0.62)');
+    g.addColorStop(0.62, 'rgba(255,126,60,0.18)');
+    g.addColorStop(1, 'rgba(255,110,50,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    glowTex = new THREE.CanvasTexture(c);
+    return glowTex;
+  }
+  P._buildLanterns = function () {
+    var spots = this._lanternSpots || [];
+    this.lanternMix = 0;
+    if (!spots.length) return;
+    var st = this.sj.start || [0, 0];
+    var d2 = function (p) { return Math.hypot(p[0] - st[0], p[2] - st[1]); };
+    spots.sort(function (a, b) { return d2(a) - d2(b); });
+    spots = spots.slice(0, 46);
+
+    var grp = this.lanternGrp = new THREE.Group();
+    grp.visible = false; this.root.add(grp);
+
+    var pos = new Float32Array(spots.length * 3);
+    spots.forEach(function (p, i) { pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; });
+    var pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+    // 灯笼本体：一张画好的灯笼贴图，始终朝向镜头，比光球更像灯笼
+    var bodyMat = this.lanternBodyMat = new THREE.PointsMaterial({
+      map: lanternSpriteTexture(), size: 0.78, transparent: true, opacity: 0,
+      depthWrite: false, sizeAttenuation: true, alphaTest: 0.02
+    });
+    this.lanternBody = new THREE.Points(pg, bodyMat);
+    this.lanternBody.frustumCulled = false; this.lanternBody.renderOrder = 2; grp.add(this.lanternBody);
+
+    this.lanternGlow = new THREE.Points(pg, new THREE.PointsMaterial({
+      map: lanternGlowTexture(), color: 0xffa763, size: 2.6, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+    }));
+    this.lanternGlow.frustumCulled = false; this.lanternGlow.renderOrder = 1; grp.add(this.lanternGlow);
+
+    // 只在最近的两盏上放真实光源：满屏暖光很贵，两盏就够把墙面照出层次
+    this.lanternLights = spots.slice(0, 2).map(function (p) {
+      var l = new THREE.PointLight(0xff9a52, 0, 18, 2); l.position.set(p[0], p[1] + 0.15, p[2]); grp.add(l); return l;
     });
   };
   function polyArea(pts) { var s = 0; for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
@@ -979,7 +1093,7 @@
       var u = skyMeta.sunU != null ? skyMeta.sunU : 0.6, v = skyMeta.sunV != null ? skyMeta.sunV : 0.3;
       var phi = (u - 0.5) * 2 * Math.PI, th = (0.5 - v) * Math.PI;
       var sunDir = new THREE.Vector3(Math.cos(phi) * Math.cos(th), Math.max(0.12, Math.sin(th)), Math.sin(phi) * Math.cos(th)).normalize();
-      var target = { fog: w.fog, fogC: fogC, sun: w.sun, sunC: new THREE.Color(w.sunColor), hemi: w.hemi, env: w.env, snow: w.snow, falling: w.falling, exposure: w.exposure, haze: w.haze, veil: w.veil, water: new THREE.Color(w.water), sunDir: sunDir, summer: w.summer || 0 };
+      var target = { fog: w.fog, fogC: fogC, sun: w.sun, sunC: new THREE.Color(w.sunColor), hemi: w.hemi, env: w.env, snow: w.snow, falling: w.falling, exposure: w.exposure, haze: w.haze, veil: w.veil, water: new THREE.Color(w.water), sunDir: sunDir, summer: w.summer || 0, skyB: w.skyBright == null ? 1 : w.skyBright };
       var from = self.wx.params ? self._snapshot() : null;
       self.wx = { name: name, params: w, from: from, to: target, t: instant || !from ? 1 : 0, dur: 2.2 };
       // 天空贴图：B 是新的，A 是旧的
@@ -987,12 +1101,38 @@
       else { self.skyU.tA.value = self.skyU.tB.value; self.skyU.tB.value = r[0]; self.skyU.mixT.value = 0; }
       if (r[1]) self.scene.environment = r[1];
       self.skyU.moon.value = name === 'night' ? 1 : 0;
+      if (name !== 'night') self.skyYawTarget = 0;
+      // 月夜：把圆月摆在视野里偏高一点的位置（各景可用 moonAim 指定方位）
+      if (name === 'night') {
+        var ma = self.moonAim;
+        if (ma) {
+          var md0 = new THREE.Vector3(ma[0], 0.3, ma[1]).normalize();
+          self.skyU.moonDir.value.copy(md0);
+          self.skyYawTarget = self._skyYawFor(Math.atan2(md0.z, md0.x));
+        }
+        else {
+          // 没有指定方位时，把月亮放在进场视线左前方，并转动天空让全景图自带的
+          // 那颗月亮正好落到这里——两颗合成一颗，既清晰又不会出现双月
+          var st = self.sj.start, lk = self.sj.look;
+          // 进场视线在 (x,z) 平面上的方位角，再往左偏 24°
+          var az = Math.atan2(lk[1] - st[1], lk[0] - st[0]) + 0.13, el = Math.asin(0.24);
+          self.skyU.moonDir.value.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
+          self.skyYawTarget = self._skyYawFor(az);
+        }
+      }
       self._applyWeather(instant || !from ? 1 : 0);
       if (self.opts.onWeather) self.opts.onWeather(name, w);
     });
   };
+  /* 全景图里那颗最亮的月亮所在方位角（实测自 night.jpg） */
+  P._skyYawFor = function (azimuth) {
+    var yaw = 0.6221 - azimuth;
+    while (yaw > Math.PI) yaw -= Math.PI * 2;
+    while (yaw < -Math.PI) yaw += Math.PI * 2;
+    return yaw;
+  };
   P._snapshot = function () {
-    return { fog: this.fog.density, fogC: this.fog.color.clone(), sun: this.sun.intensity, sunC: this.sun.color.clone(), hemi: this.hemi.intensity, env: this.envI || 1, snow: U.snow.value, falling: this.snowU ? this.snowU.uAmt.value : 0, exposure: this.renderer.toneMappingExposure, haze: this.skyU.haze.value, veil: this.skyU.veil.value, water: this.water ? this.water.material.uniforms.waterColor.value.clone() : new THREE.Color(), sunDir: U.sunDir.value.clone(), summer: U.summer.value };
+    return { fog: this.fog.density, fogC: this.fog.color.clone(), sun: this.sun.intensity, sunC: this.sun.color.clone(), hemi: this.hemi.intensity, env: this.envI || 1, snow: U.snow.value, falling: this.snowU ? this.snowU.uAmt.value : 0, exposure: this.renderer.toneMappingExposure, haze: this.skyU.haze.value, veil: this.skyU.veil.value, skyB: this.skyU.bright.value, water: this.water ? this.water.material.uniforms.waterColor.value.clone() : new THREE.Color(), sunDir: U.sunDir.value.clone(), summer: U.summer.value };
   };
   P._applyWeather = function (k) {
     var a = this.wx.from, b = this.wx.to; if (!b) return;
@@ -1008,6 +1148,7 @@
     if (this.snowU) this.snowU.uAmt.value = Math.min(1, t(a && a.falling, b.falling));
     this.renderer.toneMappingExposure = t(a && a.exposure, b.exposure);
     this.skyU.haze.value = t(a && a.haze, b.haze); this.skyU.veil.value = t(a && a.veil, b.veil);
+    this.skyU.bright.value = t(a && a.skyB, b.skyB);
     this.skyU.mixT.value = a ? Math.max(this.skyU.mixT.value, s) : 1;
     U.sunDir.value.copy(a ? a.sunDir.clone().lerp(b.sunDir, s).normalize() : b.sunDir);
     U.summer.value = t(a && a.summer, b.summer);
@@ -1015,6 +1156,7 @@
     var self = this;
     this.scene.traverse(function (o) { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = self.envI; });
     if (this.renderer.shadowMap.enabled) this.sun.castShadow = this.sun.intensity > 0.8;
+    this.lanternOn = this.weather === 'night';
   };
 
   /* ---------------------------------------------------------------- 互动 */
@@ -1039,7 +1181,9 @@
     return this.setWeather(on ? 'night' : (this.def.weather || 'clear')).then(function () {
       (self.towers || []).forEach(function (t) { t.holes.emissiveIntensity = on ? 3 : 0; t.light.intensity = on ? 2.2 : 0; });
       // 月亮升在东南方，正好落在三塔一侧
-      var a = self.moonAim || [0.55, 0.6]; self.skyU.moonDir.value.set(a[0], 0.14, a[1]).normalize();
+      var a = self.moonAim || [0.55, 0.6];
+      self.skyU.moonDir.value.set(a[0], 0.14, a[1]).normalize();
+      self.skyYawTarget = self._skyYawFor(Math.atan2(a[1], a[0]));
     });
   };
   P._moon = function (v) {
@@ -1048,7 +1192,9 @@
     if (v == null) v = this.moonV == null ? 1 : (this.moonV > 0.5 ? 0 : 1);
     this.moonV = v;
     return this.setWeather(v > 0.5 ? 'night' : 'dusk').then(function () {
-      var a = self.moonAim || [0.7, 0.55]; self.skyU.moonDir.value.set(a[0], 0.05 + v * 0.2, a[1]).normalize();
+      var a = self.moonAim || [0.7, 0.55];
+      self.skyU.moonDir.value.set(a[0], 0.05 + v * 0.2, a[1]).normalize();
+      self.skyYawTarget = self._skyYawFor(Math.atan2(a[1], a[0]));
     });
   };
   P._thaw = function () {
@@ -1271,6 +1417,10 @@
     if (this._tweens && this._tweens.length) { var now = performance.now(), list = this._tweens; this._tweens = []; list.forEach(function (f) { f(now); }); }
     if (this.wx.t < 1) { this.wx.t = Math.min(1, this.wx.t + rdt / this.wx.dur); this._applyWeather(this.wx.t); }
     if (!this.ctrl.override) { this._move(Math.min(0.12, raw)); this._applyCam(); }
+    if (this.skyU && this.skyYawTarget != null) {
+      var dy = this.skyYawTarget - this.skyU.skyYaw.value;
+      if (Math.abs(dy) > 1e-4) this.skyU.skyYaw.value += dy * Math.min(1, dt * 2.0);
+    }
     U.time.value = t;
     if (this.water) this.water.material.uniforms.time.value = t * 0.35;
     if (this.snowU) { this.snowU.uT.value = t * 2.2; this.snowU.uCam.value.copy(this.camera.position); }
@@ -1280,6 +1430,17 @@
     this.sun.position.set(cp.x + U.sunDir.value.x * 300, cp.y + U.sunDir.value.y * 300, cp.z + U.sunDir.value.z * 300); this.sun.target.position.set(cp.x, cp.y, cp.z);
     for (var i = 0; i < this.anims.length; i++) this.anims[i](t);
     if (this.lanternsOn && this.towers) this.towers.forEach(function (tw, i) { tw.light.intensity = 2.2 + Math.sin(t * 7 + i * 3) * 0.25 + Math.sin(t * 13 + i) * 0.15; });
+    if (this.lanternGrp) {
+      var lm = this.lanternMix += ((this.lanternOn ? 1 : 0) - this.lanternMix) * Math.min(1, dt * 2.2);
+      this.lanternGrp.visible = lm > 0.01;
+      if (this.lanternGrp.visible) {
+        this.lanternBodyMat.opacity = lm;
+        this.lanternGlow.material.opacity = 0.9 * lm;
+        for (var li = 0; li < this.lanternLights.length; li++) {
+          this.lanternLights[li].intensity = 1.15 * lm * (0.92 + Math.sin(t * 5 + li * 2.1) * 0.08 + Math.sin(t * 11 + li) * 0.05);
+        }
+      }
+    }
     this.renderer.render(this.scene, this.camera);
     this._updateHotspots();
     if (this.opts.onFrame) this.opts.onFrame(dt);
